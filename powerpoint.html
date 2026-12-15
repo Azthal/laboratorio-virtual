@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesa de luz para PowerPoint</title>
+<script async src="https://officeapis.public.onecdn.static.microsoft/1/office.js" id="api"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#090f19;color:#ebf6ff;font:15px system-ui;height:100%}main{position:absolute;inset:0;overflow:hidden}iframe{position:absolute;border:0;transform-origin:0 0;width:1280px;height:748px}footer{display:flex;align-items:center;gap:10px;position:absolute;bottom:0;width:100%;padding:5px 12px;background:#122637;border-top:1px solid #396070;height:46px}button{font:inherit;font-weight:bold;background:#71ead4;color:#132230;border:0;border-radius:6px;padding:6px 11px;cursor:pointer;flex:none}button:disabled{opacity:.5}span{flex:1;line-height:1.1}footer[hidden]{display:none}@media(max-width:680px){footer{font-size:12px;height:52px}}
+</style></head><body><main><iframe id="mesa" title="Mesa óptica interactiva" src="index.html?ppt"></iframe></main>
+<footer id="bar"><span id="info" role="status">Conectando con PowerPoint…</span><button id="save" disabled>Fijar vista inicial</button></footer>
+<script>
+'use strict';
+const by=id=>document.getElementById(id),frame=by('mesa'),bar=by('bar'),info=by('info'),save=by('save'),key='mesaLuz.inicio.v1';
+let host=null,active=null,model=null,started=false,cfg=null,detected=false,hooked=false;
+function fit(){
+ const w=innerWidth,h=Math.max(1,innerHeight-bar.offsetHeight),s=Math.min(w/1280,h/748);
+ frame.style.transform='scale('+s+')';frame.style.left=(w-1280*s)/2+'px';frame.style.top=(h-748*s)/2+'px';
+}
+function show(){
+ fit();if(!model||!active)return;
+ let play=active==='read';
+ if(!started){model.load(cfg,play);started=true}
+ save.disabled=play||!host;
+}
+function view(v){
+ if(!['read','edit'].includes(v))return;
+ if(v!==active){
+  if(model&&started)model.pause();
+  started=false;active=v;
+ }
+ bar.hidden=v==='read';
+ if(v==='edit')info.textContent='Elige la vista y los ajustes que quieres mostrar al presentar.';
+ show()
+}
+function ready(){
+ const api=frame.contentWindow.mesaAPI;if(!api||model===api)return;
+ model=api;started=false;show()
+}
+frame.addEventListener('load',ready);ready();window.addEventListener('resize',fit);fit();
+function connect(){
+ if(hooked||!window.Office||!Office.onReady)return;
+ hooked=true;
+ Office.onReady(status=>{
+  if(!status||status.host!==Office.HostType.PowerPoint){info.textContent='Vista previa. Para fijar el inicio, abre el complemento en PowerPoint.';return}
+  host=Office.context.document;
+  try{cfg=host.settings.get(key)||null}catch{}
+  function query(){
+   host.getActiveViewAsync(r=>{
+    if(r.status===Office.AsyncResultStatus.Succeeded){detected=true;view(r.value)}
+    else info.textContent='No se pudo detectar la vista. Puedes usar Reproducir.'
+   })
+  }
+  host.addHandlerAsync(Office.EventType.ActiveViewChanged,e=>{detected=true;view(e.activeView)},r=>{
+   if(r.status!==Office.AsyncResultStatus.Succeeded)info.textContent='Cambio de vista no disponible. Usa Reproducir.'
+  });
+  query()
+ })
+}
+by('api').addEventListener('load',connect);connect();
+setTimeout(()=>{if(!detected)info.textContent='Sin conexión con PowerPoint. Puedes usar la mesa manualmente.'},8000);
+save.onclick=()=>{
+ if(!host||!model||active!=='edit')return;
+ const next=model.state();save.disabled=true;info.textContent='Guardando…';
+ try{host.settings.set(key,next);host.settings.saveAsync(r=>{
+  save.disabled=false;
+  if(r.status===Office.AsyncResultStatus.Succeeded){cfg=next;info.textContent='Vista fijada. Guarda el PPTX para conservarla.'}
+  else{host.settings.set(key,cfg);info.textContent='No se guardó la vista. Inténtalo de nuevo.'}
+ })}catch{save.disabled=false;info.textContent='PowerPoint no permite guardar aquí.'}
+};
+</script></body></html>
