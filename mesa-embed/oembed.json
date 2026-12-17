@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "type": "rich",
+  "provider_name": "Laboratorio Virtual",
+  "provider_url": "https://azthal.github.io/laboratorio-virtual/",
+  "title": "Mesa de luz | Laboratorio Virtual",
+  "width": 960,
+  "height": 540,
+  "html": "<iframe title=\"Mesa de luz\" src=\"https://azthal.github.io/laboratorio-virtual/mesa-embed/\" width=\"960\" height=\"540\" style=\"border:0;max-width:100%;aspect-ratio:16/9\" allow=\"fullscreen\" allowfullscreen></iframe>"
+}
