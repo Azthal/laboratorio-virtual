@@ -78,6 +78,10 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#010
  #layers{flex-wrap:nowrap}#layers button{font-size:9.5px;padding-inline:3px}footer{gap:4px}
 }
 @media(max-width:700px){#extra{flex-wrap:wrap}#modes #extra button{padding-inline:5px;min-width:max-content}}
+#layers button[hidden]{display:none}
+#layers [data-layer=auto][aria-pressed=true]{background:#40341f;color:#ffda91;border-color:#87633a}
+
+@media(min-width:701px){#time{padding-left:.8rem}}
 </style></head>
 <body><main>
 <header>
@@ -128,14 +132,30 @@ const Quake=(()=>{
    return k===0?[s,0,0]:k===1?[0,0,s]:k===2?[0,s,0]:[-.73*s,0,A*Math.cos(ang)]
  }
  function init(id){
-   return {id,t:[3.55,3.2,3.2,0,1.5,0,5,0][id],playing:false,mode:0,speed:1,amp:.6,packet:false,equal:id===2,point:true,deep:id===1,grid:true,labels:true,paths:true,arrows:true,buildings:false,
+   return {id,t:[0,3.2,3.2,0,1.5,0,5,0][id],playing:false,mode:0,speed:1,amp:.6,packet:false,equal:id===2,point:true,deep:id===1,grid:true,labels:true,paths:true,arrows:true,buildings:false,
     measure:false,mark:12,depth:3,tilt:.39,yaw:-.21,view:0,focus:true,rupture:true,pWave:true,sWave:true,station:0,
-    reveal:id===4?1:0,dist:false,source:false,rock:true,impact:false,guide:true,loop:id===1||id===2,scale:true,auto:false}
+    reveal:id===4?1:0,dist:false,source:false,rock:true,impact:false,guide:true,loop:id===1||id===2,scale:true,auto:id===0,detail:true,marks:true,reference:true,version:2}
  }
- const duration=q=>[10,16,16,16,8,8,12,12][q.id];
- const waveTime=t=>Math.max(0,t-1.6);
+ const duration=q=>[18,16,16,16,8,8,12,12][q.id];
+ // Reloj narrativo. La carga lenta y el rebote ampliado preceden al plano general.
+ const stops=[6,10];
+ const stage=t=>t<=stops[0]?0:t<=stops[1]?1:2;
+ function fault(t){
+   const load=ease((t-.35)/5.15),slip=ease((t-6.62)/1.32);
+   const front=clamp((t-6.62)/2.24);
+   return {load,slip,front,stored:load-slip,stage:stage(t)}
+ }
+ // Distancia normalizada al contacto. El signo distingue las dos placas.
+ function shift(f,side,d){
+   const u=clamp(d);
+   return side*(f.slip+f.stored*(1-(1-u)**2.6))
+ }
+ const waveTime=t=>t<=6.62?0:t<=10?(t-6.62)*.33:3.38*.33+(t-10)*.87;
  function advance(q,dt){
    const old=q.t,lim=duration(q);q.t+=dt;
+   if(q.id===0&&q.auto){
+     for(const t of stops)if(old<t&&q.t>=t){q.t=t;q.playing=false;break}
+   }
    if(q.id===3&&q.auto){
      const a=arrival(q.station);
      for(const t of [a.p,a.s])if(old<t&&q.t>=t){q.t=t;q.playing=false;break}
@@ -186,7 +206,7 @@ const Quake=(()=>{
    const d=ocean(right),left=.32-a*.085;
    return ease((t-.95)/.7)*(.53*pulse((x-right)/(.066*Math.sqrt(d)))*Math.pow(d,-.25)+.47*pulse((left-x)/.066))
  }
- return {tau,clamp,ease,slugs,kinds,speeds,stations,common,init,solve,arrival,trace,velocity,displacement,duration,advance,waveTime,layers,ray,along,ocean,water}
+ return {tau,clamp,ease,stops,stage,fault,shift,slugs,kinds,speeds,stations,common,init,solve,arrival,trace,velocity,displacement,duration,advance,waveTime,layers,ray,along,ocean,water}
 })();
 if(typeof module!=='undefined')module.exports=Quake;
 
@@ -335,22 +355,25 @@ const Land=(()=>{
    for(let i=0;i<92;i++){const x=.55+random()*.45;if(x>.71&&x<.81)continue;tree(x*W,ridge(x)*H-1,random()*12*U+5*U)}
    for(let i=0;i<9;i++){const x=.713+i*.011;house(x*W,ridge(x)*H-1,W*.011,1+Math.floor(random()*3))}
  }
- function rupture(q){
-   cached('coast',coast);
+ // Mantener los dos cortes a la misma escala de pantalla y las etiquetas legibles.
+ let section=null;
+ function profile(w,h){
+   const key=[w,h,dpr,U].join('-');
+   if(section?.key!==key){
+     const canvas=document.createElement('canvas'),old=c;
+     canvas.width=Math.ceil(w*dpr);canvas.height=Math.ceil(h*dpr);
+     c=canvas.getContext('2d');c.scale(dpr,dpr);c.lineJoin=c.lineCap='round';
+     try{coast()}finally{c=old}
+     section={key,canvas}
+   }
+   c.drawImage(section.canvas,0,0,w,h)
+ }
+ function geology(q,f,zoom){
+   profile(W,H);
    const X=.485*W,Y=trench(.485)*H,E=ground(.485)*H,t=Q.waveTime(q.t),unit=(Y-E)/12;
+   const rad=Math.min(49*U,H*.14,W*.105),angle=Math.atan2(.865*H,W);
    const p=clamp(t/2.7),extent=Math.min(.12,2.85*2.7*unit/Math.hypot(W,.97*H)),a=.485-extent*p,b=.485+extent*p;
    c.save();poly([...points(ridge),[W,H],[0,H]],'#0000');c.clip();
-   if(q.rupture){
-     // Testigos de roca enfrentados a cada lado de la falla.
-     for(const side of [-1,1]){
-       const slip=ease((t-.5)/.83),xc=.467+side*.014*slip;
-       const strip=[[-.004,.01],[.004,.01],[.004,.08],[-.004,.08]].map(([dx,d])=>{
-         const x=xc+dx-side*.012*d/.08;
-         return [x*W,(trench(x)+d*side)*H]
-       });
-       poly(strip,'#fce2a473','#291d22a8',U);
-     }
-   }
    if(t>0){
      for(const [on,k,v] of [[q.pWave,mint,6],[q.sWave,red,3.5]])if(on){
        const r=v*t*unit;
@@ -358,46 +381,183 @@ const Land=(()=>{
        circle(X,Y,r,k+'0b',k,2.5*U);
        for(let n=1;n<4;n++){const d=r-n*unit*1.25;if(d>0)circle(X,Y,d,null,k+['','85','46','26'][n],1.7*U)}
      }
-     if(q.rupture){
-       glow(X,Y,66*U,'#ff9c385e');
-       path(points(trench,a,b,85),'#ff764969',12*U);path(points(trench,a,b,85),'#ffbe5a',4*U);
-       for(const x of [a,b])circle(x*W,trench(x)*H,3.5*U,'#fff3bf')
-     }
+   }
+   if(q.rupture){
+     const start=f.stage===2?a:.485-rad/W*.82,finish=f.stage===2?b:.485+rad/W*.82;
+     const color=f.slip>0?'#ff9d53':gold;
+     path(points(trench,start,finish,45),color+'50',12*U);
+     path(points(trench,start,finish,45),color,4*U);
+     if(t>0)for(const x of [a,b])circle(x*W,trench(x)*H,3*U,'#fff3bf')
    }
    c.restore();
-   if(q.arrows){
-     const m=13*U*ease(q.t/1.6);
-     arrow([.075*W+m,.421*H],[.175*W+m,.454*H],ice,3.1);
-     arrow([.91*W-m,.406*H],[.79*W-m,.39*H],ice,3.1);
-     if(t>.06&&q.rupture){
-       const a=.485-.033*ease(t/.66),b=.485+.033*ease(t/.66);
-       arrow([b*W,trench(b)*H-.045*H],[a*W,trench(a)*H-.045*H],gold);
-       arrow([a*W,trench(a)*H+.045*H],[b*W,trench(b)*H+.045*H],gold)
+   if(zoom){
+     circle(X,Y,rad,'#16253618',gold,2.6*U);
+     circle(X,Y,rad-4*U,null,'#021225aa',1.6*U);
+     if(q.marks){
+       c.save();c.translate(X,Y);c.rotate(angle);
+       for(const side of [-1,1]){
+         const pts=Array.from({length:21},(_,i)=>[Q.shift(f,side,i/20)*rad*.37,side*rad*i/26]);
+         path(pts,ink,5*U);path(pts,gold,2.8*U)
+       }c.restore()
+     }
+   }
+   if(q.arrows&&f.stage!==2){
+     const m=.05*f.load;
+     if(!f.slip){
+       arrow([(.043+m)*W,.402*H],[(.184+m)*W,.43*H],ice,3.7);
+       arrow([(.94-m)*W,.38*H],[(.797-m)*W,.35*H],ice,3.7)
+     }else if(!zoom){
+       c.save();c.translate(X,Y);c.rotate(angle);
+       for(const side of [-1,1])arrow([0,side*rad*.38],[side*rad*1.25,side*rad*.38],gold,3);
+       c.restore()
      }
    }
    if(q.labels){
-     tag('Placa de Nazca',W*.146,H*.524,ice,16);
-     tag(W<550?'Sudamericana':'Placa Sudamericana',W*.813,H*.492,ice,16);
-     if(W>620){text('Océano Pacífico',.126*W,.188*H,ice,16);text('Manto',.853*W,.89*H,'#ffd4af',18)}
-     if(q.rupture&&W>600){
-       const mark=t>.05?a:.393;
-       line(.305*W,.81*H,mark*W,trench(mark)*H,gold,1.6*U);
-       tag(t>.05?'Zona de ruptura':'Falla de subducción',.29*W,.836*H,gold,16)
+     tag('Placa de Nazca',W*.17,H*.525,ice,15);
+     tag(W<460?'Sudamericana':'Placa Sudamericana',W*.802,H*.48,ice,15);
+     if(H>168*U){if(H>240*U)text('Océano Pacífico',.165*W,.195*H,ice,15);text('Manto',.83*W,.87*H,'#ffd4af',16)}
+     if(q.rupture&&W>310&&H>190*U){
+       const mark=f.stage===2?a:.485;
+       const px=zoom?X-rad*.72:mark*W,py=zoom?Y+rad*.7:trench(mark)*H;
+       line(.26*W,.82*H,px,py,gold,1.6*U);
+       tag(t>0?'Zona de ruptura':'Tramo trabado',.245*W,.85*H,gold,16)
      }
    }
-   if(q.focus){
+   if(q.focus&&f.stage===2){
      line(X,E,X,Y,ice,1.6*U,[5*U,5*U]);dot(X,E,red,6);
      if(W>500)tag('12 km',X-9*U,(E+Y)/2,ice,15,'right');
      tag('Epicentro',X,E-31*U,red);tag('Hipocentro',X,Y+39*U,gold)
    }
-   if(q.focus){glow(X,Y,30*U,'#ffcd6977');star(X,Y,(t>0?13:10)*U)}
-   if(t>0&&q.labels&&W>530){
+   if(q.focus&&f.slip>0){glow(X,Y,30*U,'#ffcd6977');star(X,Y,(zoom?10:13)*U)}
+   if(f.stage===2&&q.labels&&W>460){
      for(const [on,v,k,name,ang] of [[q.pWave,6,mint,'P',2.95],[q.sWave,3.5,red,'S',.1]]){
        const r=t*unit*v,x=X+Math.cos(ang)*r,y=Y+Math.sin(ang)*r;
-       if(on&&r>65*U&&x>20*U&&x<W-20*U)tag(name,x,y,k,16)
+       if(on&&r>35*U&&x>20*U&&x<W-20*U)tag(name,x,y,k,16)
      }
    }
-   tag(q.t<1.6?'Acumulación de tensión':t<2.7?'Ruptura en curso':'Propagación',16*U,24*U,ice,15,'left')
+   if(q.labels&&H>145*U)tag(f.stage===2?'Propagación desde el foco':'Zona de subducción',14*U,23*U,ice,15,'left');
+ }
+ function closeup(q,f){
+   const w=W,h=H,dx=w*.128,dy=h*.41,slope=Math.min(.26,h/w*.54);
+   const theta=Math.atan(slope);
+   rect(0,0,w,h,'#081725');
+   c.save();c.translate(w*.5,h*.5);c.rotate(theta);
+   const xf=(side,y)=>dx*Q.shift(f,side,y/dy);
+   for(const side of [-1,1]){
+     const upper=side===-1;
+     const shades=upper?['#75422e','#ae6842','#784128']:['#183a54','#38617e','#183247'];
+     rect(-w,upper?-h:0,2*w,h,grad(0,0,0,side*h*.65,...shades));
+     const rng=rand(upper?81:27);
+     // La malla y cada grano siguen a la roca. No se abre un hueco en el contacto.
+     for(let j=0;j<25;j++){
+       const y=h*.95*rng(),x=xf(side,y)-w*.88,ps=[];
+       for(let k=0;k<=36;k++)ps.push([x+k*w/20,side*(y+Math.sin(.54*k+j)*.01*h+.006*h*rng())]);
+       path(ps,j%2?'#fce3bd15':'#10223527',(.5+2.6*rng())*U)
+     }
+     for(let j=0;j<950;j++){
+       const y=h*.88*rng(),x=(rng()*1.54-.77)*w+xf(side,y);
+       line(x,side*y,x+(.6+rng()*3)*U,side*y+.35*U,j%2?'#ffe4b02b':'#061b2c3d',U)
+     }
+     const curve=(x,m=f)=>Array.from({length:49},(_,i)=>{
+       const y=i*h/52;return [x+dx*Q.shift(m,side,y/dy),side*y]
+     });
+     for(let j=-6;j<=6;j++){
+       if(!j&&q.marks)continue;
+       path(curve(j*w*.134),'#fff3dd6b',1.75*U)
+     }
+     for(let i=1;i<=5;i++){
+       const y=side*i*dy*.28;
+       line(-w,y,w,y,'#fff6e44d',1.4*U);
+       for(let j=-6;j<=6;j++)circle(j*w*.134+xf(side,Math.abs(y)),y,2.2*U,'#ffedcccf')
+     }
+     if(q.marks){
+       if(q.reference){
+         const base=curve(0,f.stage?Q.fault(6):Q.fault(0));
+         path(base,'#081928a3',4.5*U,[7*U,6*U]);path(base,ice,2.4*U,[7*U,6*U])
+       }
+       const stripe=curve(0);
+       path(stripe,ink,10*U);path(stripe,'#ffce54',6.2*U);
+     }
+     if(q.arrows){
+       const x=side*.28*w,y=side*(f.slip>0?.16:.35)*dy;
+       const off=side*(f.stage?f.slip:f.load)*w*.052;
+       arrow([x+off-side*w*.095,y],[x+off+side*w*.061,y],f.slip>0?gold:ice,4.1);
+     }
+   }
+   line(-w,0,w,0,ink,9*U);
+   line(-w,0,w,0,'#ffd395',2*U);
+   if(f.slip>0&&q.rupture){
+     const extent=w*.56*f.front;
+     line(-extent,0,extent,0,'#ff8a4155',17*U);
+     line(-extent,0,extent,0,'#ffa252',5*U);
+     for(const side of [-1,1]){glow(side*extent,0,21*U,'#ffc440b0');circle(side*extent,0,4*U,'#fff6c7')}
+   }
+   if(q.marks)for(const side of [-1,1]){
+     const a=side*dx*f.slip;
+     circle(a,side*6*U,6.7*U,'#ffda62',ink,2.2*U)
+   }
+   if(f.slip===0){
+     for(const s of [-1,1]){
+       const x=s*w*.09;
+       rect(x-8*U,-7*U,16*U,14*U,'#f9d278',3*U,ink,1.8*U);
+       c.beginPath();c.arc(x,-7*U,5.1*U,Math.PI,2*Math.PI);c.strokeStyle=ink;c.lineWidth=5*U;c.stroke();c.strokeStyle=gold;c.lineWidth=2.2*U;c.stroke();
+       line(x,-2*U,x,2*U,ink,2*U)
+     }
+   }else if(q.focus){star(0,0,12*U)}
+   c.restore();
+   if(q.labels){
+     tag('Falla ampliada',13*U,23*U,ice,15,'left');
+     if(h>178*U&&w>405*U){
+       tag('Sudamericana',w-14*U,h*.155,ice,15,'right');
+       tag('Nazca',14*U,h*.85,ice,15,'left')
+     }
+     if(q.reference&&q.marks&&w>370*U){
+       const xx=w-173*U,y=h-21*U;
+       rect(xx-11*U,y-14*U,169*U,28*U,'#071726dd',6*U);
+       line(xx,y,xx+30*U,y,ice,2.3*U,[5*U,4*U]);
+       text(f.stage?'Antes de ceder':'Al inicio',xx+39*U,y,ice,14,'left',false)
+     }
+   }
+ }
+ function inset(x,y,w,h,draw){
+   const oldW=W,oldH=H;
+   clip(x,y,w,h);c.translate(x,y);W=w;H=h;
+   try{draw()}finally{W=oldW;H=oldH;c.restore()}
+ }
+ function rupture(q){
+   const f=Q.fault(q.t),zoom=q.detail&&f.stage<2;
+   const narrow=W<720||W<1.43*H,stack=narrow&&H>315*U;
+   const note=q.labels?Math.min(H*.24,(narrow?84:75)*U):0;
+   const h=H-note,side=zoom&&!stack?Math.round(W*.465):W,gh=stack&&zoom?Math.floor(h*.456):h;
+   if(!zoom||stack||W>555)inset(0,0,side,gh,()=>geology(q,f,zoom));
+   if(zoom){
+     if(stack){inset(0,gh,W,h-gh,()=>closeup(q,f));line(0,gh,W,gh,ink,4*U)}
+     else if(W>555){inset(side,0,W-side,h,()=>closeup(q,f));line(side,0,side,h,ink,4*U)}
+     else inset(0,0,W,h,()=>closeup(q,f))
+   }
+   if(!note)return;
+   const [heading,desc]=f.stage===2?['Propagación','Parte de la energía liberada viaja como ondas sísmicas.']:
+     f.stage===0?(q.t<2.55?['Falla trabada','Las placas se acercan, pero la fricción impide que se deslicen en este tramo.']:
+     ['Acumulación','Las rocas se deforman y almacenan energía elástica. El contacto sigue trabado.']):
+     q.t<8.7?['Ruptura','El esfuerzo vence la fricción y los dos lados se deslizan de golpe.']:
+     ['Rebote elástico',q.marks&&zoom?'Las rocas recuperan parte de su forma. Las marcas quedan desplazadas.':'Las rocas recuperan parte de su forma y liberan energía.'];
+   rect(0,h,W,note,'#0c2132');line(0,h,W,h,'#426073',U);
+   const color=f.stage===2?mint:gold;
+   if(!narrow&&W>975*U){
+     const x=240*U;
+     text(heading,23*U,h+note*.5,color,21,'left',false);
+     line(x-18*U,h+note*.2,x-18*U,H-note*.2,'#3d5264',1.5*U);
+     font(19,500);const size=Math.min(19,19*(W-x-14*U)/c.measureText(desc).width);
+     text(desc,x,h+note*.5,ice,size,'left',false,500)
+   }else{
+     text(heading,W/2,h+.21*note,color,17);
+     const words=desc.split(' '),lines=[''];font(15,400);
+     for(const word of words){
+       const str=(lines.at(-1)+' '+word).trim();
+       if(c.measureText(str).width>W-14*U)lines.push(word);else lines[lines.length-1]=str
+     }
+     lines.forEach((s,j)=>text(s,W/2,h+note*(.665+(j-(lines.length-1)/2)*.252),ice,15,'center',false,400))
+   }
  }
  function intensity(q){
    const vertical=W<620,t=q.t;
@@ -865,10 +1025,10 @@ for(const b of document.querySelectorAll('[data-icon]')){b.insertAdjacentHTML('a
 const names=['Ruptura','Ondas','Comparar','Registro','Epicentro','Intensidad','Interior','Tsunami'];
 const titles=['Origen de un sismo','Ondas sísmicas','Las cuatro ondas sísmicas','Registro de un sismo','Localización del epicentro','Magnitud e intensidad','Ondas en el interior de la Tierra','Origen de un tsunami'];
 const sets=[['Acumulación','Ruptura','Propagación'],['Onda P','Onda S','Love','Rayleigh'],['Igual rapidez','Rapidez del modelo'],['Estación A','Estación B','Estación C'],['Estación A','Sumar B','Sumar C','Revelar epicentro'],['Un sismo','Intensidades locales'],['Ondas P','Ondas S','Comparar'],['Desplazamiento vertical','Solo horizontal']];
-const buttons=[['focus','rupture','pWave','sWave','arrows','labels'],['point','paths','deep','grid','arrows','buildings'],['point','paths','grid','arrows','deep'],['guide','measure','dist','auto'],['guide','measure','labels'],['arrows','labels'],['paths','point','labels'],['guide','labels','arrows']];
-const labels={focus:'Origen',rupture:'Ruptura',pWave:'P',sWave:'S',arrows:'Flechas',labels:'Rótulos',point:'Partícula',paths:'Trayectoria',grid:'Malla',deep:'Profundidad',buildings:'Casas',guide:'Llegadas',measure:'Δt',dist:'Distancia',auto:'Autopausa'};
+const buttons=[['detail','marks','arrows','labels','auto','focus','pWave','sWave'],['point','paths','deep','grid','arrows','buildings'],['point','paths','grid','arrows','deep'],['guide','measure','dist','auto'],['guide','measure','labels'],['arrows','labels'],['paths','point','labels'],['guide','labels','arrows']];
+const labels={detail:'Lupa',marks:'Marcas',focus:'Origen',rupture:'Ruptura',pWave:'P',sWave:'S',arrows:'Flechas',labels:'Rótulos',point:'Partícula',paths:'Trayectoria',grid:'Malla',deep:'Profundidad',buildings:'Casas',guide:'Llegadas',measure:'Δt',dist:'Distancia',auto:'Autopausa'};
 const guide=[
- 'Muestra primero la convergencia de las placas. La ruptura comienza en el hipocentro y se extiende por la falla. El epicentro está verticalmente sobre él. El segmento iluminado representa el corte de la zona que se rompe. Los círculos son una aproximación de los frentes P y S en un medio homogéneo.',
+ 'Sigue la línea amarilla en la ampliación. La fricción mantiene trabado un tramo de la falla. Las rocas se deforman y almacenan energía elástica. La ruptura empieza en el hipocentro. Los dos lados se deslizan y las rocas recuperan parte de su forma. La línea queda desfasada. Parte de la energía viaja en forma de ondas. La acumulación está acelerada y el deslizamiento se ve en cámara lenta. Con Autopausa, pulsa Espacio después de cada etapa. Los tres botones permiten repetir cada momento.',
  'El bloque es un modelo cinemático con desplazamientos ampliados. Sigue la partícula amarilla y compárala con la blanca en profundidad. P se parece a la compresión de un resorte. En S elegimos una polarización vertical para compararla con la cuerda. Usa Superior con Love y Perfil con Rayleigh. Arrastra la vista 3D para cambiar la perspectiva.',
  'Este modelo cinemático amplía los desplazamientos. Igual rapidez permite aislar las diferencias en las trayectorias. En Rapidez del modelo, pulsa Desde el inicio para comparar la llegada de los paquetes. Cada bloque indica el tiempo que tarda el frente en alcanzar la marca amarilla. Repite con R y vuelve con Onda continua. Las ondas superficiales disminuyen con la profundidad. Pulsa un bloque para ampliarlo.',
  'El registro es sintético. Lee las primeras llegadas P y S y calcula su diferencia. El tiempo se cuenta desde el origen de este sismo ideal. La animación muestra la inercia de una masa respecto del suelo. El trazo se calcula por separado. Pulsa Distancia para ver la distancia al hipocentro (D), la profundidad (h) y el radio horizontal (r). Ir al mapa dibuja las circunferencias hasta la estación elegida.',
@@ -888,7 +1048,7 @@ build('nav',names,'scene',i=>launch(i));
 Array.from($('nav').children).forEach((b,i)=>b.title=names[i]+' ('+(i+1)+')');
 function isWave(){return q.id===1||q.id===2}
 function mode(){
- return [q.t<1.6?0:q.t<4.3?1:2,q.mode,q.equal?0:1,q.station,q.reveal-1,q.impact?1:0,q.mode,q.mode][q.id]
+ return [Q.stage(q.t),q.mode,q.equal?0:1,q.station,q.reveal-1,q.impact?1:0,q.mode,q.mode][q.id]
 }
 function setup(){
  const n=q.id;
@@ -907,13 +1067,14 @@ function toggle(k){
  q[k]=!q[k];
  if(isWave()&&(k==='deep'||k==='paths')&&q[k])q.point=true;
  if(isWave()&&k==='deep'&&q.deep&&q.view>=2){q.view=0;q.tilt=.7;toast('Vista 3D para comparar las dos profundidades')}
+ if(q.id===0&&k==='marks'&&q.marks)q.detail=true;
  if(q.id===3&&k==='measure'&&!q.measure)q.dist=false;
  if(q.id===3&&q[k]&&(k==='dist'||k==='measure')){q.guide=q.measure=true;seek(Math.max(q.t,Q.arrival(q.station).s));return}
  sync()
 }
 function choose(i){
  switch(q.id){
-  case 0:seek([.6,2.75,5.7][i]);return;
+  case 0:q.t=[0,6.001,10.001][i];q.playing=true;last=null;sync();return;
   case 1:q.equal=false;q.mode=i;q.view=i===2?2:i===3?1:0;break;
   case 2:q.equal=i===0;break;
   case 3:q.station=i;if(q.dist)q.t=Math.max(q.t,Q.arrival(i).s);break;
@@ -951,14 +1112,18 @@ function transport(){
  const done=q.t>=Q.duration(q);
  $('status').textContent=q.playing?'En curso':done?'Fin':'En pausa';
  document.body.classList.toggle('running',q.playing);
- $('play').innerHTML=icon(q.playing?'pause':'play')+(q.playing?'Pausar':done?'Repetir':'Reproducir');
+ $('play').innerHTML=icon(q.playing?'pause':'play')+(q.playing?'Pausar':done?'Repetir':q.id===0&&Q.stops.includes(q.t)?'Continuar':'Reproducir');
  $('speed').innerHTML=String(q.speed).replace('.',',')+'×'+icon('down')
 }
 function info(){
  const pair=(k,v)=>'<span>'+k+'<b>'+v+'</b></span>';
  let a='',b='';
  switch(q.id){
-   case 0:a=pair('Profundidad','12 km')+pair('P','6,0 km/s')+pair('S','3,5 km/s');b='Subducción · Corte esquemático';break;
+   case 0:{
+     const n=Q.stage(q.t);
+     a=n===2?pair('Profundidad','12 km')+pair('P','6,0 km/s')+pair('S','3,5 km/s'):['Movimiento lento · Tiempo acelerado','Deslizamiento rápido · Cámara lenta'][n];
+     b=n===2?'Frentes de onda · Corte esquemático':'Deformación exagerada';break
+   }
    case 1:a=pair('Rapidez',fmt(Q.velocity(q,q.mode))+' km/s')+pair('Frecuencia','0,50 Hz');b=(q.id===1&&q.equal?'Rapidez igualada':'Modelo cinemático')+' · Movimiento ampliado';break;
    case 2:a=q.packet&&q.point?'Marca a '+fmt(q.mark)+' km del inicio':q.equal?'Igual rapidez para comparar trayectorias':'Rapideces ilustrativas en km/s';b='Modelo cinemático · Movimiento ampliado';break;
    case 3:{
@@ -975,10 +1140,18 @@ function info(){
  if($('relation').textContent!==b)$('relation').textContent=b
 }
 function paint(){
- const s=[0,5,6,7].includes(q.id)?Math.round(100*q.t/Q.duration(q))+' %':q.id===4?q.reveal===4?'Epicentro':q.reveal+' de 3':fmt(q.t,2)+' s';
+ const s=q.id===0?'Etapa '+(1+Q.stage(q.t))+' de 3':[5,6,7].includes(q.id)?Math.round(100*q.t/Q.duration(q))+' %':q.id===4?q.reveal===4?'Epicentro':q.reveal+' de 3':fmt(q.t,2)+' s';
  $('time').textContent=s;
  $('timeline').value=Math.round(1000*q.t/Q.duration(q));$('timeline').setAttribute('aria-valuetext',s);
  if(q.id===0||q.id===4)pressed('presets',mode());
+ if(q.id===0){
+   const late=Q.stage(q.t)===2;
+   for(const b of $('layers').children){
+     const k=b.dataset.layer;
+     const hide=k==='marks'?late||!q.detail:k==='detail'?late:['pWave','sWave','focus'].includes(k)?!late:false;
+     if(b.hidden!==hide)b.hidden=hide;
+   }
+ }
  info();render(q)
 }
 function launch(i){q.playing=false;drag=null;q=scenes[i];q.playing=false;last=null;setup();sync()}
@@ -1010,6 +1183,7 @@ function snapshot(){const data={...q};data.playing=false;return data}
 function restore(d){
  if(!Number.isInteger(d.id)||!names[d.id])throw Error();
  const v=Q.init(d.id);
+ if(d.id===0&&d.version!==2)d={...d,auto:true,t:d.t<1.6?d.t*3.75:d.t<4.3?6.001+(d.t-1.6)*1.48:10.001+(d.t-4.3)*1.4};
  for(const k of Object.keys(v))if(typeof v[k]==='boolean'&&typeof d[k]==='boolean'&&k!=='playing')v[k]=d[k];
  const limits={t:[0,Q.duration(v)],mode:[0,sets[v.id].length-1],amp:[.2,.95],depth:[.5,4.5],mark:[0,24],tilt:[.1,1.48],yaw:[-7,7],view:[0,3],station:[0,2],reveal:[1,4]};
  for(const [k,[lo,hi]] of Object.entries(limits))if(Number.isFinite(d[k]))v[k]=clamp(d[k],lo,hi);
@@ -1021,7 +1195,7 @@ function settings(){
  let saved;try{saved=localStorage.getItem(key)}catch{}
  const check=(k,s)=>'<label class="row">'+s+'<input type="checkbox" data-check="'+k+'" '+(q[k]?'checked':'')+'></label>';
  const slider=(k,name,l,r,step)=>'<label class="row" for="'+k+'">'+name+'<output id="out-'+k+'"></output></label><input type="range" id="'+k+'" min="'+l+'" max="'+r+'" step="'+step+'" value="'+q[k]+'">';
- let html='';
+ let html=q.id===0?check('reference','Línea de referencia')+check('rupture','Zona de ruptura'):'';
  if(isWave())html=slider('amp','Ampliación visual',.2,.95,.05)+slider('mark','Posición en el bloque',0,24,.5)+slider('depth','Profundidad del punto',.5,4.5,.5)+check('packet','Mostrar un tren de tres ciclos')+check('buildings','Casas de referencia')+check('labels','Rótulos')+'<button id="resetView">Restaurar cámara</button>';
  show('Ajustes · '+names[q.id],html+check('loop','Repetición automática')+'<h3>Para explicar</h3><p>'+guide[q.id]+'</p><h3>Preparar la clase</h3><p>Guarda la vista actual y su instante en el navegador. Se recupera en pausa.</p><div class="pair"><button id="save">Guardar</button><button id="restore" '+(saved?'':'hidden')+'>Recuperar</button><button id="copy">Copiar enlace</button></div><button id="reset">Restablecer escena</button>');
  for(const e of panel.querySelectorAll('[data-check]'))e.onchange=()=>{q[e.dataset.check]=e.checked;if(e.dataset.check==='packet')q.t=q.packet?0:3.2;sync()};
@@ -1074,23 +1248,21 @@ window.onhashchange=start;
 document.addEventListener('visibilitychange',()=>{last=null;if(q.playing&&!document.hidden)request()});
 new ResizeObserver(()=>{resize();paint()}).observe($('plot'));document.fonts.ready.then(()=>{resize();paint()});start();
 
- // Integración con el selector de simulaciones del Laboratorio Virtual.
- if(location.search==='?ppt') {
-   const initialView=snapshot();
-   window.mesaAPI={
-     state:()=> (snapshot()),
-     pause(){if(q.playing)play(); },
-     load(data,run){
-       this.pause();
-       const d=data&&Number.isInteger(data.id)&&names[data.id]?data:initialView;
-       const scene=restore(d);
-       if(Number.isFinite(d.t)&&d.t>=0&&d.t<1e6)scene.t=d.t;
-       if(typeof d.front==='boolean'&&'front' in scene)scene.front=d.front;
-       scenes[scene.id]=scene;launch(scene.id);
-       if(run)play()
-     }
+
+// Integración con la portada del Laboratorio Virtual.
+if(location.search==='?ppt'){
+ const initialView=snapshot();
+ window.mesaAPI={
+   state:snapshot,
+   pause(){if(q.playing)play()},
+   load(data,run){
+     this.pause();
+     const d=data&&Number.isInteger(data.id)&&names[data.id]?data:initialView;
+     const scene=restore(d);scenes[scene.id]=scene;launch(scene.id);
+     if(run)play()
    }
  }
+}
 </script></body></html>
 
 <!-- DM Sans
