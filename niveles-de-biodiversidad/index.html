@@ -59,16 +59,20 @@ main{background:#041b21}
 @media (max-height:550px) and (orientation:landscape){article{padding:5px 14px 5px 5px}h1{margin:4px 0 7px;font-size:21px}p,#note{font-size:15px;line-height:1.25}#zoom,#options button{min-height:32px}#zoom,#note,#options{margin-top:8px}}
 @media (max-width:460px){#count{display:none}}
 @media (orientation:portrait) and (max-width:1050px){#scene{height:min(65vw,38dvh)}article{background:#041b21}}
+#details{display:flex;gap:7px;flex-wrap:wrap}
+#traits{margin-top:1em}#details button{font-size:clamp(13px,1.24vw,24px);padding:0 .75em}
+@media (min-width:1021px) and (min-height:551px){#traits{margin-top:.64em}}
+@media(max-height:550px) and (orientation:landscape){#traits{min-height:32px;margin-top:8px}}
 </style></head><body>
 <div id="app"><header>
 <div class="brand"><svg viewBox="0 0 32 32"><path d="M7 26Q0 8 28 4Q31 28 7 26ZM3 30L22 11M13 20V12M13 20H21"/></svg><div><small>Laboratorio virtual</small>Niveles de biodiversidad</div></div>
 <nav id="tabs" aria-label="Niveles de biodiversidad"></nav>
 <div class="group"><button id="labels" title="Rótulos (E)" aria-label="Rótulos"></button><button class="icon" id="hide" aria-label="Ocultar controles" title="Ocultar controles (H)"></button><button class="icon" id="full" title="Pantalla completa (F)" aria-label="Pantalla completa"></button><button class="icon" id="help" aria-label="Ayuda">?</button></div></header>
 <main><div id="scene" role="img" aria-label="Diversidad de la vida en la costa chilena"><canvas id="drawing" width="1620" height="1080"></canvas></div>
-<article><div class="meta" id="meta"></div><div aria-live="polite"><h1 id="title"></h1><p id="text"></p><p id="note"></p></div><div id="options" hidden></div><button id="zoom"></button></article></main>
+<article><div class="meta" id="meta"></div><div aria-live="polite"><h1 id="title"></h1><p id="text"></p><p id="note"></p></div><div id="options" hidden></div><div id="details"><button id="traits" hidden></button><button id="zoom"></button></div></article></main>
 <footer><div class="group"><button class="icon" id="play" title="Pausa (Espacio)"></button><button id="speed" title="Velocidad (S)">1×</button><button class="icon" id="repeat" aria-label="Repetir escena" title="Repetir escena (R)"></button></div><div class="steps" id="steps"></div><span id="count"></span><div class="group"><button id="prev" class="icon" aria-label="Anterior"></button><button id="next"></button></div></footer>
 <button id="resume" hidden>Controles</button></div>
-<dialog id="guide"><h2>Controles de la demostración</h2><div>Avanzar o retroceder<b>← → · RePág / AvPág</b></div><div>Elegir etapa<b>1 – 6</b></div><div>Pausar el movimiento<b>Espacio</b></div><div>Repetir la escena<b>R</b></div><div>Velocidad y detalle<b>S · L</b></div><div>Rótulos y controles<b>E · H</b></div><div>Pantalla completa<b>F</b></div><div>Recorrer los ambientes<b>Q</b></div><div>Volver al comienzo<b>Inicio</b></div><button id="dismiss">Cerrar</button></dialog>
+<dialog id="guide"><h2>Controles de la demostración</h2><div>Avanzar o retroceder<b>← → · RePág / AvPág</b></div><div>Elegir etapa<b>1 – 6</b></div><div>Pausar el movimiento<b>Espacio</b></div><div>Repetir la escena<b>R</b></div><div>Velocidad y detalle<b>S · L</b></div><div>Rótulos y controles<b>E · H</b></div><div>Pantalla completa<b>F</b></div><div>Señalar rasgos en Genética<b>D</b></div><div>Recorrer los ambientes<b>Q</b></div><div>Volver al comienzo<b>Inicio</b></div><button id="dismiss">Cerrar</button></dialog>
 <script>
 
 </script><script>
@@ -92,7 +96,7 @@ const gold='#ffd186',mint='#81f3df';
 function pin(x,y,x1,y1,str,c=gold){line([[x,y],[x1,y1]],c,2);circle(x1,y1,5,c);label(x,y,str,c)}
 const lessons=[
  ['Inicio','La vida varía a distintas escalas','La biodiversidad incluye las diferencias genéticas dentro de una especie, la variedad de especies y la diversidad de ecosistemas.','En la costa chilena podemos observar un pez, comparar los peces del bosque de algas o explorar la costa completa.','Ver las tres escalas','Volver al bosque'],
- ['Genética','El ADN varía dentro de una especie','La diversidad genética es la variedad de información hereditaria entre individuos de una misma especie.','Estos tres peces de la especie A se parecen. ¿Qué encontraríamos al comparar la misma región de su ADN?','Comparar el ADN','Ocultar el ADN'],
+ ['Genética','El ADN varía dentro de una especie','La diversidad genética es la variedad de información hereditaria entre individuos de una misma especie.','Los tres peces son de la misma especie. ¿Qué diferencias ves en sus aletas y detrás de los ojos?','Comparar el ADN','Ocultar el ADN'],
  ['Riqueza','La riqueza indica cuántas especies hay','Para comparar la riqueza de dos lugares, contamos cada especie una vez, sin importar cuántos individuos tenga.','Las dos muestras tienen 12 peces. ¿En cuál hay más especies?','Mostrar recuento','Ocultar recuento'],
  ['Abundancia','Importa la proporción de cada especie','La abundancia relativa indica qué fracción del total corresponde a cada especie. Si las proporciones se parecen, la equidad es alta.','Las dos muestras tienen 12 peces de las mismas tres especies. ¿Cómo se reparten?','Comparar proporciones','Ocultar proporciones'],
  ['Ecosistemas','La vida y su entorno interactúan','La diversidad de ecosistemas incluye la variedad de comunidades y de ambientes físicos con los que interactúan.','La luz, las mareas y la salinidad influyen en qué organismos habitan cada lugar.','Recorrer ambientes','Ver los tres ambientes'],
@@ -103,13 +107,19 @@ const env=[
  ['Roquerío','Roquerío intermareal','Las mareas cubren y descubren las rocas. Los choritos se fijan a ellas y cierran sus valvas cuando quedan expuestos al aire.','Al bajar la marea, algunas pozas retienen agua y sirven de refugio a otros organismos.'],
  ['Humedal','Humedal costero','En un estuario, el agua dulce se mezcla con el agua del mar. La salinidad cambia con las mareas y el caudal del río.','En las zonas de poca profundidad, las garzas buscan peces y otros animales entre la vegetación.']
 ];
-let focusEnv=-1,started=0;
+let focusEnv=-1,started=0,traits=false,example=0;
 const tabs=[['Genética'],['Especies'],['Ecosistemas']];
 const article=document.querySelector('article');
-function jump(i){step=i;t=0;loupe=false;focusEnv=-1;run=true;update();article.scrollTop=0}
+function jump(i){step=i;t=0;loupe=false;traits=false;example=0;focusEnv=-1;run=true;update();article.scrollTop=0}
 function view(i){jump([1,2,4][i])}
 function explore(i){focusEnv=i;loupe=i>=0;update();article.scrollTop=0}
-function toggle(){started=run?t:t-2;if(step===4)explore(loupe?-1:0);else{loupe=!loupe;update();article.scrollTop=0}}
+function geneView(i){example=i;loupe=i>0;update();article.scrollTop=0}
+function move(delta){
+ if(step===1&&example+delta>=0&&example+delta<=2)return geneView(example+delta);
+ if(step===2&&delta<0){jump(1);geneView(2);return}
+ jump(Math.max(0,(step+delta)%6))
+}
+function toggle(){if(step===1)return geneView((example+1)%3);started=run?t:t-2;if(step===4)explore(loupe?-1:0);else{loupe=!loupe;update();article.scrollTop=0}}
 function update(){
  dirty=true;
  let a=lessons[step],n=step===4&&loupe?env[focusEnv]:a;
@@ -118,26 +128,42 @@ function update(){
  $('title').textContent=n[1];$('text').textContent=n[2];
  $('note').textContent=loupe&&step!==4?[
  'Un mismo bosque se puede estudiar a las tres escalas. Los peces y sus datos son ejemplos simulados.',
- 'En la cuarta posición aparecen dos variantes, C y T. Una diferencia genética puede pasar inadvertida a simple vista.',
+ 'En la cuarta posición hay dos variantes, C y T. A1 y A3 comparten la C, aunque sus rasgos son distintos.',
  'La primera muestra tiene una especie. La segunda tiene tres. La cantidad total de peces es la misma.',
  'En la primera hay 4 peces de cada especie. En la segunda, 10 de 12 son de la especie A (azul). La primera tiene mayor equidad.',
  null,'Sí. La población pierde la variante T. La especie A sigue presente y la riqueza se mantiene en tres especies.'
  ][step]:n[3];
  if(step===5&&loupe)$('text').textContent='En este modelo, la población de peces azules tenía dos variantes en la posición estudiada. Ahora solo queda la variante C.';
- if(step===1&&loupe)$('text').textContent='En estos fragmentos simulados de ADN, cada letra representa una base. Comparamos la misma región en los tres peces.';
+ if(step===1&&loupe){
+  $('meta').textContent='Genética  ·  Caso '+example+' de 2';
+  $('title').textContent=example===1?'Una variante puede cambiar un rasgo':'El ADN puede variar sin cambios visibles';
+  $('text').textContent=example===1?'En este modelo, una región del ADN regula la pigmentación del opérculo. Con A no se forma la mancha. Con G se forma durante el desarrollo.':'En otra región, la tercera base cambia de C a T. En este ejemplo, ambas variantes producen el mismo aspecto.';
+  $('note').textContent=example===1?'Son dos versiones simuladas del pez A3. Solo cambia la base destacada.':'En la hebra codificante del ADN, GGC y GGT indican el mismo aminoácido, la glicina.';
+ }
  if(step===3&&loupe)$('text').textContent='Cada color de la barra indica la proporción de una especie. Ambas muestras tienen la misma riqueza.';
- $('scene').ariaLabel=n[1]+'. '+$('note').textContent;
+ $('traits').hidden=step!==1||loupe;press($('traits'),traits);
+ $('traits').textContent=traits?'Ocultar rasgos':'Señalar rasgos';
+ if(step===1&&traits&&!loupe){
+  $('title').textContent='Los rasgos varían dentro de una especie';
+  $('text').textContent='A1 tiene la aleta dorsal más alta y A2 tiene la aleta caudal más amplia. A3 presenta una mancha en el opérculo, que cubre las branquias.';
+  $('note').textContent='Los genes y el ambiente pueden influir en los rasgos visibles.';
+ }
+ $('scene').ariaLabel=$('title').textContent+'. '+$('note').textContent;
  $('scene').style.cursor=step===4?'pointer':'default';
  $('prev').disabled=!step;$('next').innerHTML=step===5?'Inicio '+icon('repeat'):'Siguiente '+icon('next');
  $('count').textContent=(step+1)+' / 6';$('play').innerHTML=icon(run?'pause':'play');$('play').ariaLabel=run?'Pausar':'Reproducir';
  $('zoom').textContent=a[loupe?5:4];press($('zoom'),loupe);$('options').hidden=step!==4;
+ if(step===1){
+  $('zoom').textContent=['Comparar el ADN','Ver segundo caso','Volver a los peces'][example];
+  if(loupe){$('traits').hidden=false;press($('traits'),false);$('traits').textContent=example===1?'Ver los peces':'Ver primer caso'}
+ }
  $('speed').textContent=String(speed).replace('.',',')+'×';press($('labels'),labels);
  $('app').classList.toggle('clean',clean);$('resume').hidden=!clean
 }
 buttons('tabs',tabs,view);buttons('steps',lessons,jump);buttons('options',env,i=>explore(i===focusEnv?-1:i));
-const events={next:()=>jump((step+1)%6),prev:()=>jump(Math.max(step-1,0)),labels:()=>labels=!labels,zoom:toggle,repeat:()=>{t=started=0;run=true},speed:()=>speed=({1:.5,.5:.25,.25:1.5,1.5:1})[speed],play:()=>run=!run,hide:()=>clean=!clean,resume:()=>clean=false,help:()=>$('guide').showModal(),dismiss:()=>$('guide').close(),full:async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{clean=true;update()}}};
+const events={traits:()=>{if(step!==1)return;if(loupe)return geneView(example-1);traits=!traits;if(traits)labels=true;article.scrollTop=0},next:()=>move(1),prev:()=>move(-1),labels:()=>labels=!labels,zoom:toggle,repeat:()=>{t=started=0;run=true},speed:()=>speed=({1:.5,.5:.25,.25:1.5,1.5:1})[speed],play:()=>run=!run,hide:()=>clean=!clean,resume:()=>clean=false,help:()=>$('guide').showModal(),dismiss:()=>$('guide').close(),full:async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{clean=true;update()}}};
 for(let id in events)$(id).onclick=()=>{events[id]();update()};
-onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey||$('guide').open)return;let k=e.key.toLowerCase(),id=({arrowright:'next',pagedown:'next',arrowleft:'prev',pageup:'prev',r:'repeat',s:'speed',l:'zoom',e:'labels',f:'full',h:'hide',' ':'play','?':'help'})[k];if(id)$(id).click();else if(/^[1-6]$/.test(k))jump(+k-1);else if(k==='home')jump(0);else if(k==='q'&&step===4)explore(focusEnv===2?-1:focusEnv+1);else return;e.preventDefault()};
+onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey||$('guide').open)return;let k=e.key.toLowerCase(),id=({arrowright:'next',pagedown:'next',arrowleft:'prev',pageup:'prev',d:'traits',r:'repeat',s:'speed',l:'zoom',e:'labels',f:'full',h:'hide',' ':'play','?':'help'})[k];if(id)$(id).click();else if(/^[1-6]$/.test(k))jump(+k-1);else if(k==='home')jump(0);else if(k==='q'&&step===4)explore(focusEnv===2?-1:focusEnv+1);else return;e.preventDefault()};
 $('scene').onclick=e=>{if(step!==4)return;let b=$('scene').getBoundingClientRect(),w=Math.min(b.width,b.height*1.5),x=(e.clientX-b.x-(b.width-w)/2)/w;if(x<0||x>=1)return;let a=0;for(let i=0;i<3;i++){a+=focusEnv<0?360:focusEnv===i?652:214;if(x*1080<a){explore(i===focusEnv?-1:i);break}}};
 const sin=Math.sin,cos=Math.cos,colors=['#8fe5ff','#ffd071','#ff9f8c'];
 function box(x,y,w,h,r,col,stroke){C.beginPath();C.roundRect(x,y,w,h,r);C.fillStyle=col;C.fill();if(stroke){C.lineWidth=2;C.strokeStyle=stroke;C.stroke()}}
@@ -147,16 +173,21 @@ function grad(y,h,c){let g=C.createLinearGradient(0,y,0,y+h);c.forEach((v,i)=>g.
 function path(d,col,edge,w=1){let p=new Path2D(d);if(col){C.fillStyle=col;C.fill(p)}if(edge){C.lineWidth=w;C.strokeStyle=edge;C.stroke(p)}return p}
 // Tres morfologías de peces ficticios. Los radios de las aletas se mueven con la cola.
 const palette=[['#123052','#4986a2','#a7e5ef','#eff9eb','#6194b0'],['#792817','#e79130','#ffcd5a','#ffeb96','#b65a20'],['#722238','#df4b38','#ff8867','#ffceac','#a33132']];
-function fish(x,y,size,k,phase,dir=1){
+function fish(x,y,size,k,phase,dir=1,id=-1,spot=id===2){
  const s=size/232,v=sin(t*4.3+phase),p=palette[k];
  C.save();C.translate(x,y);C.scale(s*dir,s*[1,1.3,.84][k]);C.rotate(.022*sin(phase+t*2));
  let fin=grad(-50,98,[p[0],p[1],p[4],p[2]]);
- C.save();C.translate(-70,0);C.rotate(v*.18);C.scale(.92+.09*cos(phase+t*4.3),1);
+ C.save();C.translate(-70,0);C.rotate(v*.18);C.scale((.92+.09*cos(phase+t*4.3))*(id===1?1.15:id===0?.9:1),id===1?1.39:id===0?.84:.94+(id<0?.06:0));
  path(['M4 -6Q-22 -13 -49 -41Q-45 -15 -29 0Q-42 20 -49 41Q-18 13 4 7Z','M4 -6Q-14 -7 -40 -33Q-49 0 -40 33Q-17 10 4 6Z','M5 -7L-43 -26Q-57 -9 -45 24L5 7Z'][k],fin,p[2],1.25);
  for(let j=-3;j<4;j++)line([[0,0],[-30-Math.abs(j)*2,j*7]],'#fff6bb50',1.1);
  C.restore();
  let dorsal=['M-43 -18Q-26 -33 -19 -53Q4 -49 26 -27','M-46 -17Q-40 -41 15 -50L12 -45 26 -46 24 -41 37 -40 43 -28','M-48 -18L-49 -38 -42 -31 -34 -42 -29 -33 -19 -45 -13 -35 -3 -47 5 -36 16 -46 25 -36 35 -40 43 -26'][k];
- path(dorsal,fin,p[2]);path('M-39 16L-47 36Q-19 32 -3 25M31 25Q28 37 7 41L15 22',fin,p[1]);
+ if(id===0)dorsal='M-47 -16Q-25 -42 -13 -70Q14 -49 30 -27';
+ if(id===1)dorsal='M-43 -18Q-27 -34 -17 -44Q8 -44 26 -27';
+ if(id===2)dorsal='M-43 -18Q-29 -35 -17 -51Q8 -46 26 -27';
+ path(dorsal,fin,p[2]);
+ if(id>=0){C.save();C.clip(new Path2D(dorsal));for(let j=0;j<7;j++)line([[-42+j*10,-20],[-19+j*8,-77]],'#eafaff6e',.9);C.restore()}
+ path('M-39 16L-47 36Q-19 32 -3 25M31 25Q28 37 7 41L15 22',fin,p[1]);
  let body=path('M-79 -7C-43 -13 -34 -36 22 -36Q68 -37 103 -7Q113 -4 107 2Q111 6 95 13C49 45 -9 39 -40 21Q-60 10 -79 7Z',grad(-36,72,p),p[2],1.3);
  C.save();C.clip(body);
  if(k===0){
@@ -169,6 +200,7 @@ function fish(x,y,size,k,phase,dir=1){
  let a=-58+l*8+j%2*4,b=-26+j*6;C.beginPath();C.arc(a,b,4,2.28,4);C.strokeStyle='#ffffff42';C.lineWidth=.9;C.stroke()}
  path('M-60 -14C-2 -32 46 -38 85 -15',null,'#fffbe567',2);
  C.restore();path('M60 -22Q40 1 62 25',null,p[0],2);path('M62 -22Q46 1 65 24',null,'#fff5ceaa',1.3);
+ if(spot){oval(60,-6,8.3,9.8,'#d9c485');oval(60,-6,6.9,8.3,'#0c263f');oval(59,-8,3.2,4,'#244661')}
  C.save();C.translate(45,4);C.rotate(.15*v);path('M0 0Q-12 4 -41 20Q-12 25 0 8Z',p[4]+'dc',p[2]);C.restore();
  circle(80,-7,10,p[0]);circle(80,-7,8,'#ffd878');circle(82,-7,6.2,'#091826');circle(84,-9,2.2,'#fff');line([[92,4],[106,2]],p[0],1.6);C.restore()
 }
@@ -185,23 +217,52 @@ function shoal(){
  for(let [x,y,w,k] of group)fish(x+46*sin(t*.54+y),y+12*sin(t*.95+x),w,k,x,k===2?-1:1);
  if(labels){label(540,57,'Bosque de algas',mint,34);label(540,661,'Peces simulados · costa de Chile',gold,31)}
 }
-function dna(x,y,seq,width=540){
+function dna(x,y,seq,width=540,index=2){
  let gap=width/6;
  for(let j=0;j<6;j++){
- let px=x+(j-2.5)*gap,mark=j===3;
- box(px-gap*.45,y-gap*.48,gap*.9,gap*.96,11,mark?seq[j]==='T'?gold:mint:'#153947',mark?'#fff':'#9bded77a');
+ let px=x+(j-2.5)*gap,mark=j===index;
+ box(px-gap*.45,y-gap*.48,gap*.9,gap*.96,11,mark?('TG'.includes(seq[j]))?gold:mint:'#153947',mark?'#fff':'#9bded77a');
  txt(px,y+2,seq[j],mark?'#04212c':'#e6f5f7',gap*.64)
  }}
-function genetics(){
- if(labels)label(540,54,loupe?'Misma región del ADN':'Tres individuos de la especie A',mint,35)
- for(let i=0;i<3;i++){
- let y=191+i*183,x=(loupe?254:540)+sin(t*1.03+i*2)*22;
- if(i>0)line([[58,y-98],[1022,y-98]],'#c0fff92d',2);
- if(labels)label(loupe?75:178,y,'A'+(i+1),colors[0],33);
- fish(x,y+sin(t*1.7+i)*5,loupe?254:399,0,2*i);
- if(loupe){line([[414,y],[471,y]],'#c4f7fb74',3);dna(746,y,['GATCGA','GATTGA','GATCGA'][i],516)}
+function phenotype(){
+ const visible=example===1;
+ if(labels)label(540,59,visible?'Región 1 · Pigmentación':'Región 2 · Mismo aspecto',mint,35);
+ for(let i=0;i<2;i++){
+  let y=237+i*287,col=i?gold:mint,spot=!visible||i===1;
+  box(30,y-130,1020,262,27,'#031c29ad','#92d9e754');
+  let seq=visible?['TAGACT','TAGGCT'][i]:['GGCACT','GGTACT'][i];
+  dna(294,y-18,seq,449,visible?3:2);
+  if(!visible){line([[72,y+38],[72,y+48],[293,y+48],[293,y+38]],col,3)}
+  let x=796+sin(t*.85)*4,fy=y-11+3*sin(t*1.42);
+  fish(x,fy,412,0,0,1,2,spot);
+  if(labels){
+   let a=x+60*412/232,b=fy-6*412/232;
+   C.beginPath();C.arc(a,b,29,0,2*PI);C.strokeStyle='#06212f';C.lineWidth=7;C.stroke();C.strokeStyle=col;C.lineWidth=4;C.stroke();
+   txt(294,y+85,visible?('Variante '+seq[3]):seq.slice(0,3)+'  ·  Glicina',col,34);
+   txt(795,y+85,spot?'Con mancha':'Sin mancha',col,34)
+  }
  }
- if(labels)label(540,665,loupe?'Dos variantes en la posición 4':'Un mismo aspecto puede ocultar diferencias',gold,30)
+}
+function genetics(){
+ if(loupe){phenotype();return}
+ const pointers=traits&&labels&&!loupe;
+ if(labels)label(540,54,'Tres individuos de la especie A',mint,34)
+ for(let i=0;i<3;i++){
+ let y=205+i*187,x=(pointers?367:540)+sin(t*1.03)*7;
+ if(i>0)line([[58,y-93],[1022,y-93]],'#c0fff92d',2);
+ if(labels)label(pointers?90:179,y,'A'+(i+1),colors[0],33);
+ let fy=y+sin(t*1.7)*3;
+ fish(x,fy,365,0,0,1,i);
+ if(pointers){
+ let bend=sin(t*4.3)*.18,dx=-34*(.92+.09*cos(t*4.3))*1.15,dy=24*1.39;
+ let a=[x-17,x+1.57*(-70+dx*cos(bend)-dy*sin(bend)),x+94][i],b=[fy-85,fy+1.57*(dx*sin(bend)+dy*cos(bend)),fy-9][i];
+ let route=[[[a,b],[a+118,b],[596,y],[674,y]],[[a,b],[a+82,y+69],[546,y+69],[614,y],[674,y]],[[a+18,b-8],[a+84,y-42],[610,y-42],[659,y],[674,y]]][i];
+ line(route,'#021b27',7);line(route,gold,3);
+ if(i===2){C.beginPath();C.arc(a,b,20,0,2*PI);C.strokeStyle=gold;C.lineWidth=3;C.stroke()}else{circle(a,b,9,'#031623');circle(a,b,6,gold)}
+ box(668,y-51,362,102,17,'#03212bf7','#ffda95aa');
+ txt(849,y-17,['Aleta dorsal','Aleta caudal','Mancha en el'][i],gold,33);
+ txt(849,y+23,['más alta','más amplia','opérculo'][i],'#ffffff',33);
+ }}
 }
 const samples=[[12,0,0],[4,4,4],[10,1,1]];
 function comparison(){
@@ -264,8 +325,8 @@ function loss(){
  txt(cx,79,i?(m>.95?'Después':'Cambio'):'Antes',mint,40);
  for(let j=0;j<2;j++){
  C.save();if(i&&j)C.globalAlpha=1-m;
- fish(cx-143,178+122*j,160,0,j);
- dna(cx+86,178+122*j,j?'GATTGA':'GATCGA',272);C.restore()
+ fish(cx-143,178+122*j,160,0,0,1,2);
+ dna(cx+86,178+122*j,j?'GGTACT':'GGCACT',272);C.restore()
  }
  if(i&&m>.95&&labels)txt(cx,300,'Variante T ausente',gold,32);
  txt(cx,402,i?(m>.95?'1 variante':'Pérdida de T'):'2 variantes',gold,36);
@@ -280,7 +341,7 @@ function summary(){
  let y=17+232*i,cy=y+108;
  clip(20,y,1040,219);box(20,y,1040,219,16,'#001620c9');
  if(i===0){
- for(let j=0;j<2;j++){fish(493,cy-48+j*96,186,0,j);dna(810,cy-48+j*96,j?'GATTGA':'GATCGA',356)}
+ for(let j=0;j<2;j++){fish(493,cy-48+j*96,174,0,0,1,2);dna(810,cy-48+j*96,j?'GGTACT':'GGCACT',356)}
  }else if(i===1){
  for(let j=0;j<3;j++)fish(474+j*218,cy+sin(t+j)*10,198,j,j);
  }else if(coast.naturalWidth){for(let j=0;j<3;j++)C.drawImage(coast,j*512+2,[150,410,414][j],508,508,373+j*225,y,218,219)}
