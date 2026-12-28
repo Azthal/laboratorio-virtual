@@ -25,6 +25,7 @@ fetch('./index.html').then(r=>r.text()).then(html=>{
  const doc=new DOMParser().parseFromString(html,'text/html');
  for(const card of doc.querySelectorAll('[data-lab]')){
  const id=card.dataset.lab;
+ if(!card.querySelector('#ppt,.ppt'))continue;
  if(!Array.from(labs.options).some(o=>o.value===id))labs.add(new Option(card.querySelector('h2').textContent,id));
  }
 }).catch(()=>{});
