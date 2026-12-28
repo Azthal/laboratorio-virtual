@@ -261,4 +261,21 @@ function frame(now){requestAnimationFrame(frame);if(now-last<32&&!dirty)return;l
  if(!dirty&&!loupe&&(exp===0&&(step!==1||t>4)||exp===1&&t>5||exp===2&&step===2&&t>8.4))return; if(!run||$('guide').open){if(!dirty)return}else t+=Math.min(.15,d)*speed;
  draw();dirty=false}
 requestAnimationFrame(frame);
+// Integración con el complemento PowerPoint del Laboratorio Virtual.
+if(new URLSearchParams(location.search).has('ppt')){
+ const pptNum=(v,f,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
+ const pptInt=(v,min,max,f=min)=>Number.isInteger(v)&&v>=min&&v<=max?v:f;
+ const pptSpeed=v=>[.25,.5,1,1.5].includes(v)?v:1;
+ window.mesaAPI={
+state:()=>({exp,step,t,run,labels,loupe,speed,clean}),
+pause(){run=false;update()},
+load(cfg,playMode){
+ const d=cfg||{},i=pptInt(d.exp,0,bio.length-1);
+ jump(i,pptInt(d.step,0,bio[i][2].length-1));
+ t=pptNum(d.t,0,0,1e6);labels=d.labels!==false;loupe=!$('zoom').hidden&&!!d.loupe;
+ speed=pptSpeed(d.speed);clean=!!d.clean;run=!!playMode&&d.run!==false;update()
+}
+ };
+ run=false;update()
+}
 </script></body></html>
