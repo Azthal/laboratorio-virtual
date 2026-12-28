@@ -257,4 +257,22 @@ function frame(now){requestAnimationFrame(frame);let d=(now-last)/1000;if(d<.044
  if(auto){age+=d;if(age>=14){if(step===6){auto=false;update()}else jump(step+1,true)}}}
  draw();dirty=false}
 jump(0);requestAnimationFrame(frame)
+// Integración con el complemento PowerPoint del Laboratorio Virtual.
+if(new URLSearchParams(location.search).has('ppt')){
+ const pptNum=(v,f,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
+ const pptInt=(v,min,max,f=min)=>Number.isInteger(v)&&v>=min&&v<=max?v:f;
+ const pptSpeed=v=>[.25,.5,1,1.5].includes(v)?v:1;
+ window.mesaAPI={
+state:()=>({exp,step,t,run,labels,loupe,speed,clean,auto,age,spin,cloud,compareWith}),
+pause(){run=false;update()},
+load(cfg,playMode){
+ const d=cfg||{};jump(pptInt(d.step,0,6));exp=pptInt(d.exp,0,2);
+ t=pptNum(d.t,0,0,1e6);age=pptNum(d.age,0,0,14);spin=pptNum(d.spin,0,-1e6,1e6);
+ cloud=pptNum(d.cloud,0,-1e6,1e6);compareWith=pptInt(d.compareWith,0,6,step===0?1:step-1);
+ labels=d.labels!==false;loupe=!!d.loupe;speed=pptSpeed(d.speed);clean=!!d.clean;auto=!!d.auto;
+ drag=null;run=!!playMode&&d.run!==false;update()
+}
+ };
+ run=false;update()
+}
 </script></body></html>
