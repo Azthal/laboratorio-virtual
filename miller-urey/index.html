@@ -265,4 +265,21 @@ function frame(now){
  C.setTransform(1.2,0,0,1.2,0,0);C.clearRect(0,0,1200,840);
  if(!mode)drawLab(dt);else if(mode===1)drawMols();else drawEarth()
 }requestAnimationFrame(frame);
+// Integración con el complemento PowerPoint del Laboratorio Virtual.
+if(new URLSearchParams(location.search).has('ppt')){
+ const pptNum=(v,f,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
+ const pptInt=(v,min,max,f=min)=>Number.isInteger(v)&&v>=min&&v<=max?v:f;
+ const pptSpeed=v=>[.25,.5,1,1.5].includes(v)?v:1;
+ window.mesaAPI={
+state:()=>({step,mode,time,start,run:running,show,speed,clean}),
+pause(){running=false;update()},
+load(cfg,playMode){
+ const d=cfg||{};step=pptInt(d.step,0,5);mode=pptInt(d.mode,0,2);
+ time=pptNum(d.time,0,0,1e6);start=pptNum(d.start,0,0,time);
+ show=d.show!==false;speed=pptSpeed(d.speed);clean=!!d.clean;guide=false;
+ running=!!playMode&&d.run!==false;camera=focus[step].slice();old='';update()
+}
+ };
+ running=false;old='';update()
+}
 </script></html>
