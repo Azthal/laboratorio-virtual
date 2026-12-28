@@ -306,4 +306,27 @@ function frame(now){
  else if(!compare){t+=d*speed;if(step===2){elapsed+=d*speed;while(elapsed>1/48){simulate();elapsed-=1/48}}}
  draw();dirty=false}
 jump(0);requestAnimationFrame(frame)
+// Integración con el complemento PowerPoint del Laboratorio Virtual.
+if(new URLSearchParams(location.search).has('ppt')){
+ const pptNum=(v,f,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
+ const pptInt=(v,min,max,f=min)=>Number.isInteger(v)&&v>=min&&v<=max?v:f;
+ const pptSpeed=v=>[.25,.5,1,1.5].includes(v)?v:1;
+ window.mesaAPI={
+state:()=>({step,t,run,labels,speed,clean,compare,cut,water,rx,ry,elapsed,manual,...(step===2?{seed,swarm:swarm.map(p=>({...p}))}:{})}),
+pause(){run=false;update()},
+load(cfg,playMode){
+ const d=cfg||{};jump(pptInt(d.step,0,6));
+ t=pptNum(d.t,0,0,1e6);labels=d.labels!==false;speed=pptSpeed(d.speed);clean=!!d.clean;
+ compare=!!d.compare;cut=typeof d.cut==='boolean'?d.cut:step>=5;water=d.water!==false;
+ rx=pptNum(d.rx,rx,-1.45,1.45);ry=pptNum(d.ry,ry,-1e6,1e6);manual=!!d.manual;
+ const validParticle=p=>p&&['x','y','a','vx','vy','va'].every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<1e6);
+ if(step===2&&Array.isArray(d.swarm)&&d.swarm.length===28&&d.swarm.every(validParticle)){
+   swarm=d.swarm.map(({x,y,a,vx,vy,va})=>({x,y,a,vx,vy,va}));seed=pptInt(d.seed,1,2147483646,201);
+   elapsed=pptNum(d.elapsed,0,0,1/48)
+ }
+ drag=null;run=!!playMode&&d.run!==false;update()
+}
+ };
+ run=false;update()
+}
 </script></body></html>
