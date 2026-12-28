@@ -362,4 +362,25 @@ function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;if(dt<.0
  else t+=Math.min(dt,.1)*speed;
  draw();dirty=false}
 coast.onload=sea.onload=()=>dirty=true;jump(0);requestAnimationFrame(frame)
+// Integración con el complemento PowerPoint del Laboratorio Virtual.
+if(new URLSearchParams(location.search).has('ppt')){
+ const pptNum=(v,f,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
+ const pptInt=(v,min,max,f=min)=>Number.isInteger(v)&&v>=min&&v<=max?v:f;
+ const pptSpeed=v=>[.25,.5,1,1.5].includes(v)?v:1;
+ window.mesaAPI={
+state:()=>({step,t,run,labels,speed,clean,loupe,focusEnv,started,traits,example}),
+pause(){run=false;update()},
+load(cfg,playMode){
+ const d=cfg||{};jump(pptInt(d.step,0,5));
+ example=step===1?pptInt(d.example,0,2):0;
+ focusEnv=step===4?pptInt(d.focusEnv,-1,2,-1):-1;
+ loupe=step===1?example>0:step===4?focusEnv>=0:!!d.loupe;
+ traits=step===1&&!loupe&&!!d.traits;
+ t=pptNum(d.t,0,0,1e6);started=pptNum(d.started,0,-2,t);
+ labels=d.labels!==false;speed=pptSpeed(d.speed);clean=!!d.clean;
+ run=!!playMode&&d.run!==false;update()
+}
+ };
+ run=false;update()
+}
 </script></body></html>
